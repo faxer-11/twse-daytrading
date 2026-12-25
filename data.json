@@ -1,0 +1,14 @@
+[
+  { "date": "115/12/09", "dtVolume": 2502287000, "totalVolume": 7971605607, "ratio": 31.39, "buyValue": 280259986, "sellValue": 0 },
+  { "date": "115/12/10", "dtVolume": 2728438000, "totalVolume": 8017743168, "ratio": 34.03, "buyValue": 306195677, "sellValue": 0 },
+  { "date": "115/12/11", "dtVolume": 2638498000, "totalVolume": 11752775056, "ratio": 22.45, "buyValue": 217340487, "sellValue": 0 },
+  { "date": "115/12/14", "dtVolume": 2760781000, "totalVolume": 8862860353, "ratio": 31.15, "buyValue": 300261873, "sellValue": 0 },
+  { "date": "115/12/15", "dtVolume": 2744331000, "totalVolume": 9532236888, "ratio": 28.79, "buyValue": 290599402, "sellValue": 0 },
+  { "date": "115/12/16", "dtVolume": 4728658000, "totalVolume": 14731021807, "ratio": 32.10, "buyValue": 433896623, "sellValue": 0 },
+  { "date": "115/12/17", "dtVolume": 2823979000, "totalVolume": 10549043706, "ratio": 26.77, "buyValue": 350421670, "sellValue": 0 },
+  { "date": "115/12/18", "dtVolume": 4006236000, "totalVolume": 12910847567, "ratio": 31.03, "buyValue": 454486116, "sellValue": 0 },
+  { "date": "115/12/21", "dtVolume": 2620057000, "totalVolume": 9894475076, "ratio": 26.48, "buyValue": 315230989, "sellValue": 0 },
+  { "date": "115/12/22", "dtVolume": 2750141000, "totalVolume": 9864207317, "ratio": 27.88, "buyValue": 339987900, "sellValue": 0 },
+  { "date": "115/12/23", "dtVolume": 3307133000, "totalVolume": 11694246818, "ratio": 28.28, "buyValue": 326903824, "sellValue": 0 },
+  { "date": "115/12/24", "dtVolume": 2402928000, "totalVolume": 7993772455, "ratio": 30.06, "buyValue": 298596350, "sellValue": 0 }
+]

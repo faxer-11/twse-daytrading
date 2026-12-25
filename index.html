@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>台股當沖交易每日追蹤儀表板</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen">
+  <div class="max-w-6xl mx-auto px-4 py-8">
+    <header class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-2 mb-6">
+      <div>
+        <h1 class="text-2xl font-bold text-slate-900">台股當沖交易每日追蹤</h1>
+        <p class="text-sm text-slate-500">資料來源：臺灣證券交易所 (TWSE)｜自動更新 via GitHub Actions</p>
+      </div>
+      <span id="last-updated" class="text-xs px-3 py-1 rounded-full bg-blue-50 text-blue-700 font-medium">載入中...</span>
+    </header>
+
+    <!-- KPI 卡片 -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+      <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-100">
+        <p class="text-xs text-slate-500">最新當沖股數</p>
+        <p id="kpi-dt-vol" class="text-xl font-bold text-slate-900 mt-1">-</p>
+      </div>
+      <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-100">
+        <p class="text-xs text-slate-500">最新當沖占比</p>
+        <p id="kpi-ratio" class="text-xl font-bold text-orange-600 mt-1">-</p>
+      </div>
+      <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-100">
+        <p class="text-xs text-slate-500">5 日當沖均量</p>
+        <p id="kpi-avg5" class="text-xl font-bold text-blue-600 mt-1">-</p>
+      </div>
+      <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-100">
+        <p class="text-xs text-slate-500">當沖買進金額 (千元)</p>
+        <p id="kpi-buy" class="text-xl font-bold text-slate-900 mt-1">-</p>
+      </div>
+    </section>
+
+    <!-- 圖表區 -->
+    <section class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+      <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-100">
+        <h2 class="text-base font-semibold text-slate-800 mb-3">近 5 日當沖交易占比（億股）</h2>
+        <canvas id="barChart" height="220"></canvas>
+      </div>
+      <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-100">
+        <h2 class="text-base font-semibold text-slate-800 mb-3">歷史當沖占比走勢 (%)</h2>
+        <canvas id="lineChart" height="220"></canvas>
+      </div>
+    </section>
+
+    <!-- 表格區 -->
+    <section class="bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100">
+        <h2 class="text-base font-semibold text-slate-800">每日當沖統計明細</h2>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left">
+          <thead class="bg-slate-50 text-slate-600">
+            <tr>
+              <th class="px-4 py-3">日期</th>
+              <th class="px-4 py-3 text-right">當沖股數 (億)</th>
+              <th class="px-4 py-3 text-right">總成交股數 (億)</th>
+              <th class="px-4 py-3 text-right">當沖占比 (%)</th>
+              <th class="px-4 py-3 text-right">買進金額 (千元)</th>
+            </tr>
+          </thead>
+          <tbody id="data-table" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const toYi = (n) => (n / 1e8).toFixed(2);
+    const fmtNum = (n) => Number(n || 0).toLocaleString("zh-TW");
+
+    async function loadDashboard() {
+      const res = await fetch("./data.json?t=" + Date.now());
+      const rows = await res.json();
+      if (!rows.length) return;
+
+      const latest = rows[rows.length - 1];
+      const last5 = rows.slice(-5);
+      const avg5 = last5.reduce((s, r) => s + r.dtVolume, 0) / last5.length;
+
+      document.getElementById("last-updated").textContent = `最新資料：${latest.date}`;
+      document.getElementById("kpi-dt-vol").textContent = `${toYi(latest.dtVolume)} 億`;
+      document.getElementById("kpi-ratio").textContent = `${latest.ratio.toFixed(2)}%`;
+      document.getElementById("kpi-avg5").textContent = `${toYi(avg5)} 億`;
+      document.getElementById("kpi-buy").textContent = fmtNum(latest.buyValue);
+
+      // 近 5 日橫條堆疊圖
+      new Chart(document.getElementById("barChart"), {
+        type: "bar",
+        data: {
+          labels: last5.map((r) => r.date),
+          datasets: [
+            {
+              label: "當沖成交股數",
+              data: last5.map((r) => Number(toYi(r.dtVolume))),
+              backgroundColor: "#fb923c",
+            },
+            {
+              label: "非當沖股數",
+              data: last5.map((r) =>
+                Number(toYi(Math.max(0, r.totalVolume - r.dtVolume)))
+              ),
+              backgroundColor: "#7dd3fc",
+            },
+          ],
+        },
+        options: {
+          indexAxis: "y",
+          responsive: true,
+          scales: {
+            x: { stacked: true, title: { display: true, text: "億股" } },
+            y: { stacked: true },
+          },
+        },
+      });
+
+      // 歷史占比折線圖
+      new Chart(document.getElementById("lineChart"), {
+        type: "line",
+        data: {
+          labels: rows.map((r) => r.date),
+          datasets: [
+            {
+              label: "當沖占比 (%)",
+              data: rows.map((r) => r.ratio),
+              borderColor: "#2563eb",
+              backgroundColor: "rgba(37, 99, 235, 0.1)",
+              fill: true,
+              tension: 0.25,
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          scales: { y: { ticks: { callback: (v) => v + "%" } } },
+        },
+      });
+
+      // 明細表（新到舊）
+      const tbody = document.getElementById("data-table");
+      tbody.innerHTML = [...rows]
+        .reverse()
+        .map(
+          (r) => `
+          <tr class="hover:bg-slate-50">
+            <td class="px-4 py-2.5 font-medium text-slate-900">${r.date}</td>
+            <td class="px-4 py-2.5 text-right">${toYi(r.dtVolume)}</td>
+            <td class="px-4 py-2.5 text-right">${toYi(r.totalVolume)}</td>
+            <td class="px-4 py-2.5 text-right font-semibold text-orange-600">${r.ratio.toFixed(2)}%</td>
+            <td class="px-4 py-2.5 text-right">${fmtNum(r.buyValue)}</td>
+          </tr>`
+        )
+        .join("");
+    }
+
+    loadDashboard();
+  </script>
+</body>
+</html>
