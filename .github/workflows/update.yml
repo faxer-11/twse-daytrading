@@ -1,0 +1,33 @@
+name: Update TWSE Day Trading Data
+
+on:
+  schedule:
+    # 週一至週五 UTC 08:00 = 台灣時間 16:00
+    - cron: "0 8 * * 1-5"
+  workflow_dispatch: # 允許在 GitHub 頁面手動一鍵執行測試
+
+permissions:
+  contents: write
+
+jobs:
+  update-data:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Run TWSE fetcher
+        run: python fetch_twse.py
+
+      - name: Commit and push updated data.json
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data.json
+          git diff --cached --quiet || git commit -m "chore: auto update TWSE day trading data"
+          git push
